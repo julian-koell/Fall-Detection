@@ -1,0 +1,12 @@
+# Build files
+build/
+cmake-build-*/
+
+# VS Code
+.vscode/
+
+# Generated binaries
+*.uf2
+*.elf
+*.bin
+*.hex
