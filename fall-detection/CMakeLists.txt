@@ -33,30 +33,46 @@ project(fall-detection C CXX ASM)
 # Initialise the Raspberry Pi Pico SDK
 pico_sdk_init()
 
+# Initialise the FreeRTOS
+set(FREERTOS_KERNEL_PATH
+    "${CMAKE_CURRENT_LIST_DIR}/lib/FreeRTOS-Kernel"
+)
+include(FreeRTOS_Kernel_import.cmake)
+
 # Add executable. Default name is the project name, version 0.1
 
-add_executable(fall-detection fall-detection.c )
-
+add_executable(fall-detection
+    src/main.c
+    src/drivers/mpu6050.c
+    src/tasks/sensor_task.c
+    src/freertos_hooks.c
+)
 pico_set_program_name(fall-detection "fall-detection")
 pico_set_program_version(fall-detection "0.1")
 
 # Modify the below lines to enable/disable output over UART/USB
 pico_enable_stdio_uart(fall-detection 0)
-pico_enable_stdio_usb(fall-detection 0)
+pico_enable_stdio_usb(fall-detection 1)
 
 # Add the standard library to the build
 target_link_libraries(fall-detection
-        pico_stdlib)
+        pico_stdlib
+        FreeRTOS-Kernel-Heap4
+        hardware_i2c
+        )
 
 # Add the standard include files to the build
 target_include_directories(fall-detection PRIVATE
-        ${CMAKE_CURRENT_LIST_DIR}
+    ${CMAKE_CURRENT_LIST_DIR}
+    ${CMAKE_CURRENT_LIST_DIR}/src
+    ${CMAKE_CURRENT_LIST_DIR}/src/drivers
+    ${CMAKE_CURRENT_LIST_DIR}/src/tasks
 )
 
 # Add any user requested libraries
-target_link_libraries(fall-detection 
-        
-        )
+#target_link_libraries(fall-detection 
+#        
+#        )
 
 pico_add_extra_outputs(fall-detection)
 

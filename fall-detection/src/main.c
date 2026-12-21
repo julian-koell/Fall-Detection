@@ -1,0 +1,56 @@
+
+#include <stdio.h>
+
+#include "pico/stdlib.h"
+
+#include "FreeRTOS.h"
+#include "task.h"
+
+#include "tasks/sensor_task.h"
+
+int main(void)
+{
+    // Initialize standard I/O
+    stdio_init_all();
+
+    // Give USB serial some time to initialize
+    sleep_ms(2000);
+
+    printf("\n");
+    printf("=============================\n");
+    printf("   Fall Detection System\n");
+    printf("=============================\n");
+
+    // Create sensor task
+    BaseType_t task_status = xTaskCreate(
+        sensor_task,
+        "Sensor Task",
+        1024,
+        NULL,
+        2,
+        NULL
+    );
+
+    if (task_status != pdPASS)
+    {
+        printf("ERROR: Could not create sensor task!\n");
+
+        while (1)
+        {
+            tight_loop_contents();
+        }
+    }
+
+    printf("Starting FreeRTOS scheduler...\n");
+
+    // Start FreeRTOS
+    vTaskStartScheduler();
+
+    // Should never reach here
+    while (1)
+    {
+        tight_loop_contents();
+    }
+
+    return 0;
+}
