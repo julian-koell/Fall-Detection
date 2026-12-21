@@ -45,6 +45,7 @@ add_executable(fall-detection
     src/main.c
     src/drivers/mpu6050.c
     src/tasks/sensor_task.c
+    src/fall_detection.c
     src/freertos_hooks.c
 )
 pico_set_program_name(fall-detection "fall-detection")

@@ -20,6 +20,7 @@
 #define REG_CONFIG         0x1A
 #define REG_GYRO_CONFIG    0x1B
 #define REG_ACCEL_CONFIG   0x1C
+#define REG_ACCEL_CONFIG2  0x1D
 #define REG_ACCEL_XOUT_H   0x3B
 #define REG_PWR_MGMT_1     0x6B
 #define REG_WHO_AM_I       0x75
@@ -171,6 +172,39 @@ bool mpu6050_init(void)
         printf("MPU-6500-compatible sensor detected!\n");
     }
 
+    // Wake up sensor (clear SLEEP bit)
+    if (!write_register(REG_PWR_MGMT_1, 0x00)) {
+        printf("ERROR: Failed to wake up MPU sensor!\n");
+        return false;
+    }
+    sleep_ms(100);
+
+    // Configure digital low-pass filter (DLPF_CFG = 3)
+    if (!write_register(REG_CONFIG, 0x03)) {
+        return false;
+    }
+
+    // MPU-6500 uses ACCEL_CONFIG2 (0x1D) for accelerometer DLPF (~41 Hz)
+    if (who_am_i == 0x70) {
+        if (!write_register(REG_ACCEL_CONFIG2, 0x03)) {
+            return false;
+        }
+    }
+
+    // Sample rate divider: 1000 Hz / (1 + 19) = 50 Hz
+    if (!write_register(REG_SMPLRT_DIV, 19)) {
+        return false;
+    }
+
+    // Gyroscope: +/- 500 deg/s (65.5 LSB/(deg/s))
+    if (!write_register(REG_GYRO_CONFIG, 0x08)) {
+        return false;
+    }
+
+    // Accelerometer: +/- 8g (4096 LSB/g)
+    if (!write_register(REG_ACCEL_CONFIG, 0x10)) {
+        return false;
+    }
     return true;
 }
 

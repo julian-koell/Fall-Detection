@@ -1,12 +1,14 @@
 
 #include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
 
 #include "FreeRTOS.h"
 #include "task.h"
 
 #include "mpu6050.h"
 #include "sensor_task.h"
-
+#include "fall_detection.h"
 
 void sensor_task(void *pvParameters)
 {
@@ -27,33 +29,49 @@ void sensor_task(void *pvParameters)
         vTaskDelete(NULL);
     }
 
+    fall_detection_init();
+
     printf("MPU-6050 initialized successfully!\n");
     printf("Starting sensor readings...\n\n");
 
     // Task timing
     TickType_t last_wake_time = xTaskGetTickCount();
 
-    const TickType_t sampling_period = pdMS_TO_TICKS(100);
+    const TickType_t sampling_period = pdMS_TO_TICKS(20);
+    uint32_t print_div = 0;
 
     while (1)
     {
         if (mpu6050_read(&sensor_data))
         {
-            printf(
-                "ACC: X=%6d Y=%6d Z=%6d | "
-                "GYRO: X=%6d Y=%6d Z=%6d | "
-                "TEMP: %d\n",
+            uint32_t now_ms = xTaskGetTickCount() * portTICK_PERIOD_MS;
+            bool fall_detected = fall_detection_update(&sensor_data, now_ms);
 
-                sensor_data.accel_x,
-                sensor_data.accel_y,
-                sensor_data.accel_z,
+            if (fall_detected)
+            {
+                // TODO: Trigger buzzer, LED, or notification task here
+            }
 
-                sensor_data.gyro_x,
-                sensor_data.gyro_y,
-                sensor_data.gyro_z,
+            // Print raw readings at 5 Hz (every 10 samples) to avoid flooding USB serial
+            if (++print_div >= 10)
+            {
+                print_div = 0;
+                printf(
+                    "ACC: X=%6d Y=%6d Z=%6d | "
+                    "GYRO: X=%6d Y=%6d Z=%6d | "
+                    "TEMP: %d\n",
 
-                sensor_data.temperature
-            );
+                    sensor_data.accel_x,
+                    sensor_data.accel_y,
+                    sensor_data.accel_z,
+
+                    sensor_data.gyro_x,
+                    sensor_data.gyro_y,
+                    sensor_data.gyro_z,
+
+                    sensor_data.temperature
+                );
+            }
         }
         else
         {
