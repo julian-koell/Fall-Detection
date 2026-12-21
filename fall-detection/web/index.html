@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fall Detection System</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f5f8;
+      text-align: center;
+      padding: 40px 16px;
+      color: #263238;
+    }
+
+    .card {
+      max-width: 420px;
+      margin: 30px auto;
+      padding: 30px;
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .status {
+      padding: 35px 15px;
+      border-radius: 12px;
+      background: #e6f5eb;
+      color: #16803d;
+      margin: 24px 0;
+    }
+
+    .status.fall {
+      background: #ffe6e6;
+      color: #c62828;
+    }
+
+    .status h1 {
+      margin: 10px 0;
+    }
+
+    .device-info {
+      margin: 20px 0;
+      color: #555;
+      font-size: 14px;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 5px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #345c80;
+      color: white;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #244562;
+    }
+
+    .reset-btn {
+      background: #777;
+    }
+
+    .reset-btn:hover {
+      background: #555;
+    }
+
+    .footer {
+      margin-top: 25px;
+      color: #888;
+      font-size: 12px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="card">
+
+    <h2>Fall Detection System</h2>
+    <p>Real-Time Fall Monitoring</p>
+
+    <!-- Fall Detection Status -->
+    <div id="status" class="status">
+      <h1 id="statusText">NORMAL</h1>
+      <p id="message">No fall detected.</p>
+    </div>
+
+    <!-- Device Information -->
+    <div class="device-info">
+      <p>Device: Raspberry Pi Pico 2 W</p>
+      <p>Monitoring Status: Active</p>
+      <p>Mode: Simulation</p>
+    </div>
+
+    <!-- Simulation Controls -->
+    <div class="controls">
+      <button onclick="simulateFall()">
+        Simulate Fall
+      </button>
+
+      <button class="reset-btn" onclick="resetAlert()">
+        Reset Alert
+      </button>
+    </div>
+
+    <div class="footer">
+      Embedded Systems Final Project
+    </div>
+
+  </div>
+
+  <script>
+    // Update fall detection status
+    function updateStatus(fallDetected) {
+
+      const status = document.getElementById("status");
+      const text = document.getElementById("statusText");
+      const message = document.getElementById("message");
+
+      if (fallDetected) {
+        status.classList.add("fall");
+        text.textContent = "FALL DETECTED";
+        message.textContent =
+          "Warning! A possible fall has been detected.";
+      } else {
+        status.classList.remove("fall");
+        text.textContent = "NORMAL";
+        message.textContent = "No fall detected.";
+      }
+    }
+
+    // Simulate a fall event
+    function simulateFall() {
+      updateStatus(true);
+    }
+
+    // Reset the fall alert
+    function resetAlert() {
+      updateStatus(false);
+    }
+  </script>
+
+</body>
+</html>
