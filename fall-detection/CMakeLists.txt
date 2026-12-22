@@ -43,6 +43,7 @@ include(FreeRTOS_Kernel_import.cmake)
 
 add_executable(fall-detection
     src/main.c
+    src/event_log.c
     src/drivers/mpu6050.c
     src/tasks/sensor_task.c
     src/tasks/web_server.c

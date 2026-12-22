@@ -15,6 +15,7 @@
 #include "wifi_config.h"
 #include "web_server.h"
 #include "web_page.h"
+#include "event_log.h"
 #include "fall_status.h"
 
 #define HTTP_PORT 80
@@ -95,7 +96,15 @@ static void handle_client(int client)
 
     request[received] = '\0';
 
-    if (strncmp(request, "GET /status ", 12) == 0)
+    if (strncmp(request, "GET /events ", 12) == 0) {
+        char json[2048];
+        size_t len = event_log_json(json, sizeof(json));
+
+        if (len > 0) {
+            send_response(client, "application/json", json, len);
+        }
+    }
+    else if (strncmp(request, "GET /status ", 12) == 0)
     {
         const char *json = fall_status_get()
             ? "{\"fall_detected\":true}"
