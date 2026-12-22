@@ -72,6 +72,12 @@
       background: #777;
     }
 
+    .event-log { margin-top: 24px; text-align: left; border-top: 1px solid #e4e9ee; padding-top: 16px; }
+    .event-log h3 { margin: 0 0 12px; }
+    .event-log table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .event-log th, .event-log td { padding: 9px 5px; border-bottom: 1px solid #edf0f3; text-align: left; }
+    .event-log th { color: #617080; }
+    .event-log .empty { color: #777; font-size: 13px; }
     .footer {
       margin-top: 25px;
       color: #888;
@@ -111,6 +117,14 @@
       </button>
     </div>
 
+    <section class="event-log" aria-label="Event log">
+      <h3>Event Log</h3>
+      <p id="eventNote" class="empty">Simulation events are stored in this browser session.</p>
+      <table><thead><tr><th>Time</th><th>Event</th></tr></thead>
+        <tbody id="eventRows"><tr><td colspan="2">No events yet.</td></tr></tbody>
+      </table>
+    </section>
+
     <div class="footer">
       Embedded Systems Final Project
     </div>
@@ -119,6 +133,60 @@
   <script>
     let currentMode = "simulation";
     let pollingTimer = null;
+    let simulationEvents = [];
+    let eventRequestInFlight = false;
+
+    function renderEvents(events, live = false) {
+      const rows = document.getElementById("eventRows");
+      rows.replaceChildren();
+      if (!events.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 2;
+        td.textContent = "No events yet.";
+        tr.appendChild(td);
+        rows.appendChild(tr);
+        return;
+      }
+      for (const event of [...events].reverse()) {
+        const tr = document.createElement("tr");
+        const time = document.createElement("td");
+        const type = document.createElement("td");
+        time.textContent = live ? `+${event.uptime_s}s` : event.time;
+        type.textContent = event.type;
+        tr.append(time, type);
+        rows.appendChild(tr);
+      }
+    }
+
+    function addSimulationEvent(type) {
+      simulationEvents.push({time: new Date().toLocaleTimeString(), type});
+      if (simulationEvents.length > 16) simulationEvents.shift();
+      renderEvents(simulationEvents);
+    }
+
+    async function fetchEvents() {
+      if (currentMode !== "live" || eventRequestInFlight) return;
+      eventRequestInFlight = true;
+      try {
+        const response = await fetch("/events", {
+          cache: "no-store", signal: AbortSignal.timeout(2000)
+        });
+        if (!response.ok) throw new Error("Events unavailable");
+        const data = await response.json();
+        if (!Array.isArray(data.events)) throw new Error("Invalid event data");
+        if (currentMode === "live") {
+          renderEvents(data.events, true);
+          document.getElementById("eventNote").textContent =
+            "Time is seconds since Pico boot. Latest 16 events; resets on reboot.";
+        }
+      } catch (error) {
+        if (currentMode === "live") {
+          document.getElementById("eventNote").textContent =
+            "Event log unavailable. Check /events on the Pico.";
+        }
+      } finally { eventRequestInFlight = false; }
+    }
 
     function updateStatus(fallDetected) {
       const status = document.getElementById("status");
@@ -154,12 +222,14 @@
     function simulateFall() {
       if (currentMode === "simulation") {
         updateStatus(true);
+        addSimulationEvent("Fall Detected");
       }
     }
 
     function resetAlert() {
       if (currentMode === "simulation") {
         updateStatus(false);
+        addSimulationEvent("Alert Cancelled");
       }
     }
 
@@ -214,10 +284,16 @@
         document.getElementById("connection").textContent =
           "Connection: Simulation";
         updateStatus(false);
+        document.getElementById("eventNote").textContent =
+          "Simulation events are stored in this browser session.";
+        renderEvents(simulationEvents);
       } else {
+        document.getElementById("eventNote").textContent = "Loading events...";
+        renderEvents([]);
         showOffline();
         fetchStatus();
-        pollingTimer = setInterval(fetchStatus, 1000);
+        fetchEvents();
+        pollingTimer = setInterval(() => { fetchStatus(); fetchEvents(); }, 1000);
       }
     }
 
