@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#define INCLUDE_xSemaphoreGetMutexHolder 1
+
 /* RP2350 ARM Cortex-M33 configuration */
 #define configENABLE_MPU                         0
 #define configENABLE_TRUSTZONE                   0

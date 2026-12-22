@@ -7,6 +7,7 @@
 #include "task.h"
 
 #include "tasks/sensor_task.h"
+#include "tasks/web_server.h"
 
 int main(void)
 {
@@ -34,6 +35,25 @@ int main(void)
     if (task_status != pdPASS)
     {
         printf("ERROR: Could not create sensor task!\n");
+
+        while (1)
+        {
+            tight_loop_contents();
+        }
+    }
+
+    BaseType_t web_status = xTaskCreate(
+        web_server_task,
+        "Web Server",
+        2048,
+        NULL,
+        2,
+        NULL
+    );
+
+    if (web_status != pdPASS)
+    {
+        printf("ERROR: Could not create Web Server task!\n");
 
         while (1)
         {
