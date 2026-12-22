@@ -10,9 +10,12 @@
 #include "sensor_task.h"
 #include "fall_detection.h"
 
+/* 1 = print raw values at 5 Hz (hides the other messages) */
+#define PRINT_SENSOR_DATA 0
+
 void sensor_task(void *pvParameters)
 {
-    (void) pvParameters;
+    TaskHandle_t alarm_handle = (TaskHandle_t) pvParameters;
 
     mpu6050_data_t sensor_data;
 
@@ -49,11 +52,11 @@ void sensor_task(void *pvParameters)
 
             if (fall_detected)
             {
-                // TODO: Trigger buzzer, LED, or notification task here
+                xTaskNotifyGive(alarm_handle);
             }
 
             // Print raw readings at 5 Hz (every 10 samples) to avoid flooding USB serial
-            if (++print_div >= 10)
+            if (PRINT_SENSOR_DATA && ++print_div >= 10)
             {
                 print_div = 0;
                 printf(

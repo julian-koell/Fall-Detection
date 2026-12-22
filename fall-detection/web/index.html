@@ -120,7 +120,7 @@
     let currentMode = "simulation";
     let pollingTimer = null;
 
-    function updateStatus(fallDetected) {
+    function updateStatus(fallDetected, source) {
       const status = document.getElementById("status");
       const text = document.getElementById("statusText");
       const message = document.getElementById("message");
@@ -129,9 +129,14 @@
 
       if (fallDetected) {
         status.classList.add("fall");
-        text.textContent = "FALL DETECTED";
-        message.textContent =
-          "Warning! A possible fall has been detected.";
+        if (source === "manual") {
+          text.textContent = "EMERGENCY CALL";
+          message.textContent = "The emergency button was pressed.";
+        } else {
+          text.textContent = "FALL DETECTED";
+          message.textContent =
+            "Emergency call: a fall has been detected.";
+        }
       } else {
         text.textContent = "NORMAL";
         message.textContent = "No fall detected.";
@@ -184,7 +189,7 @@
 
         if (currentMode !== "live") return;
 
-        updateStatus(data.fall_detected);
+        updateStatus(data.fall_detected, data.source);
 
         document.getElementById("connection").textContent =
           "Connection: Connected";
@@ -221,7 +226,7 @@
       }
     }
 
-    setMode("simulation");
+    setMode(location.protocol === "file:" ? "simulation" : "live");
   </script>
 </body>
 </html>

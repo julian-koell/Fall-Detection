@@ -31,7 +31,7 @@
 /* Memory allocation */
 #define configSUPPORT_STATIC_ALLOCATION          1
 #define configSUPPORT_DYNAMIC_ALLOCATION         1
-#define configTOTAL_HEAP_SIZE                    (16 * 1024)
+#define configTOTAL_HEAP_SIZE                    (64 * 1024)
 
 /* Hooks */
 #define configUSE_IDLE_HOOK                      0

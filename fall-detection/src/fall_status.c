@@ -4,21 +4,21 @@
 
 #include "fall_status.h"
 
-static bool fall_detected = false;
+static fall_status_t current = FALL_STATUS_NONE;
 
-void fall_status_set(bool detected)
+void fall_status_set(fall_status_t status)
 {
     taskENTER_CRITICAL();
-    fall_detected = detected;
+    current = status;
     taskEXIT_CRITICAL();
 }
 
-bool fall_status_get(void)
+fall_status_t fall_status_get(void)
 {
-    bool result;
+    fall_status_t result;
 
     taskENTER_CRITICAL();
-    result = fall_detected;
+    result = current;
     taskEXIT_CRITICAL();
 
     return result;

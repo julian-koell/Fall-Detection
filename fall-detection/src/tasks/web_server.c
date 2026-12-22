@@ -16,9 +16,25 @@
 #include "web_server.h"
 #include "web_page.h"
 #include "fall_status.h"
+#include <sys/time.h>
 
 #define HTTP_PORT 80
 
+
+void web_server_print_address(void)
+{
+    const struct netif *network = netif_default;
+
+    if (network != NULL && !ip4_addr_isany_val(*netif_ip4_addr(network)))
+    {
+        printf("Website: http://%s\n",
+               ip4addr_ntoa(netif_ip4_addr(network)));
+    }
+    else
+    {
+        printf("Website not available yet (no Wi-Fi connection).\n");
+    }
+}
 
 // Send all response bytes.
 static bool send_all(int client, const void *data, size_t length)
@@ -97,9 +113,13 @@ static void handle_client(int client)
 
     if (strncmp(request, "GET /status ", 12) == 0)
     {
-        const char *json = fall_status_get()
-            ? "{\"fall_detected\":true}"
-            : "{\"fall_detected\":false}";
+        fall_status_t status = fall_status_get();
+        const char *json =
+            status == FALL_STATUS_FALL
+                ? "{\"fall_detected\":true,\"source\":\"fall\"}" :
+            status == FALL_STATUS_MANUAL
+                ? "{\"fall_detected\":true,\"source\":\"manual\"}"
+                : "{\"fall_detected\":false,\"source\":\"none\"}";
 
         send_response(
             client,
@@ -171,15 +191,7 @@ void web_server_task(void *params)
 
     printf("Wi-Fi connected.\n");
 
-    const struct netif *network = netif_default;
-
-    if (network != NULL)
-    {
-        printf(
-            "Pico IP: %s\n",
-            ip4addr_ntoa(netif_ip4_addr(network))
-        );
-    }
+    web_server_print_address();
 
     int server = lwip_socket(
         AF_INET,
@@ -228,6 +240,9 @@ void web_server_task(void *params)
 
         if (client >= 0)
         {
+             // Give up on silent connections after 2 s
+            struct timeval timeout = { .tv_sec = 2, .tv_usec = 0 };
+            lwip_setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
             handle_client(client);
             lwip_close(client);
         }

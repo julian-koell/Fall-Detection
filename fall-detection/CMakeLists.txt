@@ -48,6 +48,8 @@ add_executable(fall-detection
     src/tasks/web_server.c
     src/fall_status.c
     src/fall_detection.c
+    src/alarm_logic.c
+    src/tasks/alarm_task.c
     src/freertos_hooks.c
 )
 pico_set_program_name(fall-detection "fall-detection")

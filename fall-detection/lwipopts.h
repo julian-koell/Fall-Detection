@@ -42,11 +42,19 @@
 // Sequential API
 #define LWIP_NETCONN                     1
 #define LWIP_SOCKET                      1
+#define LWIP_SO_RCVTIMEO                 1
 
 // Use the system-provided timeval structure
 #define LWIP_TIMEVAL_PRIVATE 0
 
 // Statistics
 #define LWIP_STATS                       0
+
+// Message queue sizes (the default of 0 crashes with FreeRTOS)
+#define TCPIP_MBOX_SIZE                 8
+#define DEFAULT_TCP_RECVMBOX_SIZE       8
+#define DEFAULT_UDP_RECVMBOX_SIZE       8
+#define DEFAULT_RAW_RECVMBOX_SIZE       8
+#define DEFAULT_ACCEPTMBOX_SIZE         8
 
 #endif

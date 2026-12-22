@@ -8,6 +8,7 @@
 
 #include "tasks/sensor_task.h"
 #include "tasks/web_server.h"
+#include "tasks/alarm_task.h"
 
 int main(void)
 {
@@ -22,12 +23,26 @@ int main(void)
     printf("   Fall Detection System\n");
     printf("=============================\n");
 
+    // Created first, because the sensor task notifies it
+    TaskHandle_t alarm_handle = NULL;
+
+    if (xTaskCreate(alarm_task, "Alarm Task", 1024, NULL, 3,
+                    &alarm_handle) != pdPASS)
+    {
+        printf("ERROR: Could not create alarm task!\n");
+
+        while (1)
+        {
+            tight_loop_contents();
+        }
+    }
+
     // Create sensor task
     BaseType_t task_status = xTaskCreate(
         sensor_task,
         "Sensor Task",
         1024,
-        NULL,
+        alarm_handle,
         2,
         NULL
     );
