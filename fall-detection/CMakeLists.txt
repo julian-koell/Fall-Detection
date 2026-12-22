@@ -47,6 +47,7 @@ add_executable(fall-detection
     src/tasks/sensor_task.c
     src/tasks/web_server.c
     src/fall_status.c
+    src/event_log.c
     src/fall_detection.c
     src/alarm_logic.c
     src/tasks/alarm_task.c

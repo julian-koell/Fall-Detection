@@ -10,6 +10,7 @@
 #include "alarm_task.h"
 #include "fall_status.h"
 #include "web_server.h"
+#include "event_log.h"
 
 #define PIN_BUZZER          16   /* active buzzer, high = on */
 #define PIN_BUTTON          17   /* to GND, internal pull-up */
@@ -45,17 +46,51 @@ void alarm_task(void *params)
         gpio_put(PIN_BUZZER,
                  alarm_logic_update(&alarm, fall, button_down, now));
 
+        /* Publish countdown information for the web dashboard */
+        uint32_t remaining_ms = 0;
+
+        if (alarm.countdown)
+        {
+            uint32_t elapsed = now - alarm.countdown_start;
+
+            remaining_ms = elapsed < COUNTDOWN_MS
+                ? COUNTDOWN_MS - elapsed
+                : 0;
+        }
+
+        fall_countdown_set(alarm.countdown, remaining_ms);
+
         if (alarm.countdown != countdown)
         {
             countdown = alarm.countdown;
             if (countdown)
+            {
+                event_log_add(EVENT_FALL_DETECTED);
+
                 printf("Fall detected! Call is sent in %d s. "
-                       "Hold the button to cancel.\n", COUNTDOWN_MS / 1000);
+                    "Hold the button to cancel.\n", COUNTDOWN_MS / 1000);
+            }
+            else if (alarm.status == FALL_STATUS_NONE)
+            {
+                event_log_add(EVENT_ALERT_CANCELLED);
+            }
         }
 
         if (alarm.status != sent)
         {
+            fall_status_t previous = sent;
             sent = alarm.status;
+
+            if (sent == FALL_STATUS_MANUAL)
+            {
+                event_log_add(EVENT_MANUAL_HELP_REQUEST);
+            }
+            else if (sent == FALL_STATUS_NONE &&
+                    previous != FALL_STATUS_NONE)
+            {
+                event_log_add(EVENT_ALERT_CANCELLED);
+            }
+
             fall_status_set(sent);
             printf(sent == FALL_STATUS_NONE ? "Alarm cancelled.\n"
                                             : "EMERGENCY CALL SENT.\n");
