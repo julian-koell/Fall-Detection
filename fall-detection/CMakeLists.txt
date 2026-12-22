@@ -45,6 +45,8 @@ add_executable(fall-detection
     src/main.c
     src/drivers/mpu6050.c
     src/tasks/sensor_task.c
+    src/tasks/web_server.c
+    src/fall_status.c
     src/freertos_hooks.c
 )
 pico_set_program_name(fall-detection "fall-detection")
@@ -59,6 +61,7 @@ target_link_libraries(fall-detection
         pico_stdlib
         FreeRTOS-Kernel-Heap4
         hardware_i2c
+        pico_cyw43_arch_lwip_sys_freertos
         )
 
 # Add the standard include files to the build

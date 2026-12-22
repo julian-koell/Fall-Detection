@@ -2,6 +2,8 @@
 build/
 cmake-build-*/
 
+wifi_config.h
+
 # VS Code
 .vscode/
 

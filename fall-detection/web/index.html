@@ -10,13 +10,13 @@
     body {
       font-family: Arial, sans-serif;
       background: #f3f5f8;
+      color: #263238;
       text-align: center;
       padding: 40px 16px;
-      color: #263238;
     }
 
     .card {
-      max-width: 420px;
+      max-width: 440px;
       margin: 30px auto;
       padding: 30px;
       background: white;
@@ -37,8 +37,9 @@
       color: #c62828;
     }
 
-    .status h1 {
-      margin: 10px 0;
+    .status.offline {
+      background: #eeeeee;
+      color: #666666;
     }
 
     .device-info {
@@ -48,7 +49,7 @@
     }
 
     button {
-      padding: 12px 20px;
+      padding: 12px 18px;
       margin: 5px;
       border: none;
       border-radius: 8px;
@@ -62,12 +63,13 @@
       background: #244562;
     }
 
-    .reset-btn {
-      background: #777;
+    button:disabled {
+      background: #bbbbbb;
+      cursor: not-allowed;
     }
 
-    .reset-btn:hover {
-      background: #555;
+    .reset-btn {
+      background: #777;
     }
 
     .footer {
@@ -79,31 +81,31 @@
 </head>
 
 <body>
-
   <div class="card">
-
     <h2>Fall Detection System</h2>
     <p>Real-Time Fall Monitoring</p>
 
-    <!-- Fall Detection Status -->
     <div id="status" class="status">
       <h1 id="statusText">NORMAL</h1>
       <p id="message">No fall detected.</p>
     </div>
 
-    <!-- Device Information -->
     <div class="device-info">
       <p>Device: Raspberry Pi Pico 2 W</p>
-      <p>Monitoring Status: Active</p>
-      <p>Mode: Simulation</p>
+      <p id="connection">Connection: Simulation</p>
+      <p id="mode">Mode: Simulation</p>
     </div>
 
-    <!-- Simulation Controls -->
-    <div class="controls">
-      <button onclick="simulateFall()">
-        Simulate Fall
-      </button>
+    <button onclick="setMode('simulation')">
+      Simulation Mode
+    </button>
 
+    <button onclick="setMode('live')">
+      Live Mode
+    </button>
+
+    <div id="simulationControls">
+      <button onclick="simulateFall()">Simulate Fall</button>
       <button class="reset-btn" onclick="resetAlert()">
         Reset Alert
       </button>
@@ -112,16 +114,18 @@
     <div class="footer">
       Embedded Systems Final Project
     </div>
-
   </div>
 
   <script>
-    // Update fall detection status
-    function updateStatus(fallDetected) {
+    let currentMode = "simulation";
+    let pollingTimer = null;
 
+    function updateStatus(fallDetected) {
       const status = document.getElementById("status");
       const text = document.getElementById("statusText");
       const message = document.getElementById("message");
+
+      status.classList.remove("fall", "offline");
 
       if (fallDetected) {
         status.classList.add("fall");
@@ -129,22 +133,95 @@
         message.textContent =
           "Warning! A possible fall has been detected.";
       } else {
-        status.classList.remove("fall");
         text.textContent = "NORMAL";
         message.textContent = "No fall detected.";
       }
     }
 
-    // Simulate a fall event
+    function showOffline() {
+      const status = document.getElementById("status");
+      status.classList.remove("fall");
+      status.classList.add("offline");
+
+      document.getElementById("statusText").textContent =
+        "OFFLINE";
+      document.getElementById("message").textContent =
+        "Unable to retrieve device status.";
+      document.getElementById("connection").textContent =
+        "Connection: Disconnected";
+    }
+
     function simulateFall() {
-      updateStatus(true);
+      if (currentMode === "simulation") {
+        updateStatus(true);
+      }
     }
 
-    // Reset the fall alert
     function resetAlert() {
-      updateStatus(false);
+      if (currentMode === "simulation") {
+        updateStatus(false);
+      }
     }
-  </script>
 
+    async function fetchStatus() {
+      if (currentMode !== "live") return;
+
+      try {
+        const response = await fetch("/status", {
+          cache: "no-store",
+          signal: AbortSignal.timeout(2000)
+        });
+
+        if (!response.ok) {
+          throw new Error("HTTP error");
+        }
+
+        const data = await response.json();
+
+        if (typeof data.fall_detected !== "boolean") {
+          throw new Error("Invalid status data");
+        }
+
+        if (currentMode !== "live") return;
+
+        updateStatus(data.fall_detected);
+
+        document.getElementById("connection").textContent =
+          "Connection: Connected";
+
+      } catch (error) {
+        if (currentMode === "live") {
+          showOffline();
+        }
+      }
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+
+      if (pollingTimer !== null) {
+        clearInterval(pollingTimer);
+        pollingTimer = null;
+      }
+
+      document.getElementById("mode").textContent =
+        "Mode: " + (mode === "live" ? "Live" : "Simulation");
+
+      document.getElementById("simulationControls").hidden =
+        mode !== "simulation";
+
+      if (mode === "simulation") {
+        document.getElementById("connection").textContent =
+          "Connection: Simulation";
+        updateStatus(false);
+      } else {
+        showOffline();
+        fetchStatus();
+        pollingTimer = setInterval(fetchStatus, 1000);
+      }
+    }
+
+    setMode("simulation");
+  </script>
 </body>
 </html>
