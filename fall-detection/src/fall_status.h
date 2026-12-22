@@ -1,3 +1,5 @@
+#include <stdbool.h>
+#include <stdint.h>
 
 #ifndef FALL_STATUS_H
 #define FALL_STATUS_H
@@ -12,5 +14,7 @@ typedef enum
 
 void fall_status_set(fall_status_t status);
 fall_status_t fall_status_get(void);
+void fall_countdown_set(bool active, uint32_t remaining_ms);
+void fall_countdown_get(bool *active, uint32_t *remaining_ms);
 
 #endif

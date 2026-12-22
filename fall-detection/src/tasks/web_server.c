@@ -16,6 +16,7 @@
 #include "web_server.h"
 #include "web_page.h"
 #include "fall_status.h"
+#include "event_log.h"
 #include <sys/time.h>
 
 #define HTTP_PORT 80
@@ -114,19 +115,77 @@ static void handle_client(int client)
     if (strncmp(request, "GET /status ", 12) == 0)
     {
         fall_status_t status = fall_status_get();
-        const char *json =
-            status == FALL_STATUS_FALL
-                ? "{\"fall_detected\":true,\"source\":\"fall\"}" :
-            status == FALL_STATUS_MANUAL
-                ? "{\"fall_detected\":true,\"source\":\"manual\"}"
-                : "{\"fall_detected\":false,\"source\":\"none\"}";
 
-        send_response(
-            client,
-            "application/json",
+        bool countdown_active = false;
+        uint32_t remaining_ms = 0;
+
+        fall_countdown_get(&countdown_active, &remaining_ms);
+
+        const char *state;
+        const char *source;
+
+        if (status == FALL_STATUS_FALL)
+        {
+            state = "fall";
+            source = "fall";
+        }
+        else if (status == FALL_STATUS_MANUAL)
+        {
+            state = "manual";
+            source = "manual";
+        }
+        else if (countdown_active)
+        {
+            state = "countdown";
+            source = "fall";
+        }
+        else
+        {
+            state = "normal";
+            source = "none";
+        }
+
+        bool fall_detected = (status != FALL_STATUS_NONE);
+
+        char json[160];
+
+        int length = snprintf(
             json,
-            strlen(json)
+            sizeof(json),
+            "{\"fall_detected\":%s,"
+            "\"source\":\"%s\","
+            "\"state\":\"%s\","
+            "\"remaining_ms\":%lu}",
+            fall_detected ? "true" : "false",
+            source,
+            state,
+            (unsigned long)remaining_ms
         );
+
+        if (length > 0 && length < (int)sizeof(json))
+        {
+            send_response(
+                client,
+                "application/json",
+                json,
+                (size_t)length
+            );
+        }
+    }
+    else if (strncmp(request, "GET /events ", 12) == 0)
+    {
+        char json[1024];
+        size_t length = event_log_json(json, sizeof(json));
+
+        if (length > 0)
+        {
+            send_response(
+                client,
+                "application/json",
+                json,
+                length
+            );
+        }
     }
     else if (
         strncmp(request, "GET / ", 6) == 0 ||
